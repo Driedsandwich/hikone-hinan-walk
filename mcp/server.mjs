@@ -123,8 +123,23 @@ const TOOLS = [
   },
 ];
 
+// 名の書き間違いを黙って通さない（省略時の値で答えると、頼んだ事と違う答えになる）
+function checkArgs(tool, args) {
+  const { properties = {}, required = [] } = tool.inputSchema;
+  const unknown = Object.keys(args).filter((key) => !Object.hasOwn(properties, key));
+  const missing = required.filter((key) => args[key] === undefined);
+  if (!unknown.length && !missing.length) return;
+  throw new Error([
+    unknown.length ? `知らない項目です: ${unknown.join(', ')}。` : '',
+    missing.length ? `足りない項目です: ${missing.join(', ')}。` : '',
+    `${tool.name} で使える項目: ${Object.keys(properties).join(', ')}`,
+  ].filter(Boolean).join(''));
+}
+
 function callTool(name, args) {
   args = args || {};
+  const tool = TOOLS.find((t) => t.name === name);
+  if (tool) checkArgs(tool, args);
   if (name === "nearest_shelter") {
     const lat = num(args.lat, "lat"), lon = num(args.lon, "lon");
     if (lat < -90 || lat > 90 || lon < -180 || lon > 180) throw new Error("緯度経度の範囲が不正です");
