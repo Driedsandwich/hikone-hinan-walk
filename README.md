@@ -57,4 +57,4 @@ node mcp/server.mjs                # MCP（標準入力から JSON-RPC を 1 行
 - データの出典: 国土地理院「指定緊急避難場所・指定避難所データ」（https://hinanmap.gsi.go.jp/index.html）をもとに作成（彦根市分を抽出・加工）。地図と観光の地点は © OpenStreetMap contributors。
 - `app/data.json` のうち OpenStreetMap に由来する部分は、Open Database License（ODbL 1.0）で提供します。
 - 道のりは直線距離の 1.3 倍・分速 80m で見積もった推定です。国の津波避難の指針の目安は毎秒 1.0m（分速 60m）、歩行が困難な人や乳幼児は毎秒 0.5m で、その速さではこの分の 1.3 倍、2.7 倍かかります。災害の時は、指定避難所ではなく指定緊急避難場所へ避難してください。
-- コードのライセンスは未定です。
+- 自分で書いたコードと文は [MIT License](LICENSE) です。`data/` と `app/data.json`、`app/index.html` に埋め込んだ同じデータは含みません。OpenStreetMap に由来する部分は ODbL 1.0、避難所のデータは国土地理院の利用規約に従います。
