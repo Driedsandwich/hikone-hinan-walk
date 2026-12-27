@@ -6,7 +6,7 @@
 
 | ファイル | 役目 |
 |---|---|
-| `app/index.html` | 本体。1 枚の HTML。データは中に埋め込み済みなので `file://` で開いても動く。外の読み込みは cdnjs の Leaflet と OpenStreetMap のタイルだけ |
+| `app/index.html` | 本体。1 枚の HTML。データは中に埋め込み済みなので `file://` で開いても動く。外の読み込みは cdnjs の Leaflet と OpenStreetMap のタイルだけ。地図の読み込みを待つ間や Leaflet を読み込めないときも、徒歩の分と地点の選択は使える |
 | `app/data.json` | 前処理の結果（地点・避難場所・避難所・行政界の外形・集計・出典） |
 | `app/llms.txt` | AI が読む短い説明 |
 | `tools/build_data.py` | `data/` の CSV と OSM から `data.json` を作り、`index.html` の埋め込みも更新する |
@@ -18,9 +18,15 @@
 
 ```
 python3 -I tools/build_data.py     # data.json を作り index.html に埋め込む
-python3 -I test/test_data.py       # 確かめ（全部 PASS で終わる）
+python3 -I test/test_data.py       # 前処理・埋め込み・MCP の確かめ（全部 PASS で終わる）
+node --test test/map-loading.test.mjs    # 地図の読み込み
+python3 -I test/test_build_coordinates.py  # CSV の座標
+python3 -I test/test_mcp_hazard.py          # MCP の災害指定
+python3 -I test/test_mcp_stdio.py           # MCP の標準入出力
 node mcp/server.mjs                # MCP（標準入力から JSON-RPC を 1 行ずつ）
 ```
+
+避難場所・避難所の CSV に空欄や範囲外などの座標があると、ファイル名・データの何件目か・項目名を表示して作り直しを止めます。既存の `app/data.json` と `app/index.html` はそのままです。
 
 ## 計算の決まり
 
