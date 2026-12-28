@@ -240,3 +240,9 @@ rl.on("line", (line) => {
   if (Array.isArray(msg)) return fail(null, -32600, "batch は未対応です");
   try { handle(msg); } catch (e) { fail(msg && msg.id, -32603, "Internal error: " + (e && e.message)); }
 });
+rl.on("close", () => {
+  // 入力が閉じたあと、クライアントが返答の受け取りもやめたらそのまま終了する。
+  process.stdout.on("error", (error) => {
+    if (!("code" in error) || error.code !== "EPIPE") throw error;
+  });
+});

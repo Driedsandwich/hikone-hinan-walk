@@ -45,6 +45,35 @@ class McpStdioTest(unittest.TestCase):
             self.assertEqual(json.loads(result["content"][0]["text"]), data)
             self.assertEqual(len(data["spots"]), data["walkable_spots"])
 
+    def test_標準入力を閉じたあとに返答の受け取りをやめても異常終了しない(self):
+        requests = [{"jsonrpc": "2.0", "id": 0, "method": "ping"}] + [
+            {
+                "jsonrpc": "2.0", "id": i, "method": "tools/call",
+                "params": {"name": "far_spots", "arguments": {"min_minutes": 0, "limit": 500}},
+            }
+            for i in range(1, 9)
+        ]
+        with subprocess.Popen(
+            ["node", ROOT / "mcp/server.mjs"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        ) as server:
+            server.stdin.write(b"".join(json.dumps(r).encode() + b"\n" for r in requests))
+            server.stdin.close()
+            server.stdin = None
+            first = json.loads(server.stdout.readline())
+            # 最初の返答を読み、残りがパイプに残っている間に受け取りをやめる。
+            try:
+                server.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                pass
+            server.stdout.close()
+            server.stdout = None
+            _, stderr = server.communicate(timeout=10)
+
+        self.assertEqual(first, {"jsonrpc": "2.0", "id": 0, "result": {}})
+        self.assertEqual(server.returncode, 0, stderr.decode(errors="replace"))
+        self.assertEqual(stderr, b"")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
