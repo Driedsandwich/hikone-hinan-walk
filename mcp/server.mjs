@@ -57,10 +57,12 @@ function placeOut(it, b) {
 function band(m) { return m < 5 ? "5 分未満" : (m <= 15 ? "5〜15 分" : "15 分を超える"); }
 
 function parseHazard(v) {
-  if (v === undefined || v === null || v === "") return "flood";
-  const k = HZ_ALIAS[String(v).trim()];
-  if (!k) throw new Error("hazard は 洪水・地震・土砂・内水氾濫 のどれかです: " + v);
-  return k;
+  if (v === undefined) return "flood";
+  const alias = typeof v === "string" ? v.trim() : "";
+  if (!Object.hasOwn(HZ_ALIAS, alias)) {
+    throw new Error("hazard は 洪水・地震・土砂・内水氾濫 のどれかです");
+  }
+  return HZ_ALIAS[alias];
 }
 function num(v, name) {
   const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
@@ -238,4 +240,3 @@ rl.on("line", (line) => {
   if (Array.isArray(msg)) return fail(null, -32600, "batch は未対応です");
   try { handle(msg); } catch (e) { fail(msg && msg.id, -32603, "Internal error: " + (e && e.message)); }
 });
-rl.on("close", () => process.exit(0));

@@ -64,15 +64,26 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
+def csv_coordinate(row, column, limit, path, record):
+    message = f"{os.path.basename(path)} のデータ {record} 件目: {column} は -{limit}〜{limit} の数値で指定してください"
+    try:
+        value = float(row[column])
+    except (KeyError, TypeError, ValueError):
+        raise SystemExit(message) from None
+    if not -limit <= value <= limit:
+        raise SystemExit(message)
+    return value
+
+
 def load_shelters(path):
     out = []
-    for r in read_csv(path):
+    for record, r in enumerate(read_csv(path), 1):
         flags = [k for k, _, col in HAZARDS if (r.get(col) or "").strip() == "1"]
         out.append({
             "name": r["施設・場所名"].strip(),
             "address": r["住所"].strip(),
-            "lat": float(r["緯度"]),
-            "lon": float(r["経度"]),
+            "lat": csv_coordinate(r, "緯度", 90, path, record),
+            "lon": csv_coordinate(r, "経度", 180, path, record),
             "hazards": flags,
             "also_hinanjo": (r.get("指定避難所との住所同一") or "").strip() == "1",
         })
@@ -81,12 +92,12 @@ def load_shelters(path):
 
 def load_hinanjo(path):
     out = []
-    for r in read_csv(path):
+    for record, r in enumerate(read_csv(path), 1):
         out.append({
             "name": r["施設・場所名"].strip(),
             "address": r["住所"].strip(),
-            "lat": float(r["緯度"]),
-            "lon": float(r["経度"]),
+            "lat": csv_coordinate(r, "緯度", 90, path, record),
+            "lon": csv_coordinate(r, "経度", 180, path, record),
         })
     return out
 
