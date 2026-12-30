@@ -288,7 +288,7 @@ function initMap(){
   shelters.forEach(function(sh,i){
     var mk = L.marker([sh.lat,sh.lon], {icon:L.divIcon({className:"", html:'<div class="shicon">避</div>', iconSize:[22,22], iconAnchor:[11,11]}), keyboard:false, zIndexOffset:200});
     mk.bindPopup("<b>" + esc(sh.name) + "</b><br>" + esc(sh.address) + "<br>指定: " + sh.hazards.map(hzLabel).join("・") + (sh.also_hinanjo ? "<br>指定避難所としても指定" : ""));
-    mk.addTo(map); shelterMarkers.push(mk);
+    shelterMarkers.push(mk);
   });
   spots.forEach(function(s){
     var cm = L.circleMarker([s.lat,s.lon], {radius:6, weight:1.5, color:"#fff", fillOpacity:.95, fillColor:COL.amber});
@@ -315,6 +315,11 @@ function renderMap(refit){
     if (sel) m.bringToFront();
   });
   shelterMarkers.forEach(function(mk,i){
+    if (!shelters[i].hazards.includes(state.hz)) {
+      mk.remove();
+      return;
+    }
+    if (!map.hasLayer(mk)) mk.addTo(map);
     var on = (i===nr.i);
     mk.setIcon(L.divIcon({className:"", html:'<div class="shicon' + (on?' on':'') + '">避</div>', iconSize: on?[30,30]:[22,22], iconAnchor: on?[11,11]:[11,11]}));
     mk.setZIndexOffset(on ? 900 : 200);
@@ -322,7 +327,8 @@ function renderMap(refit){
   overlay.clearLayers();
   L.polyline([[s.lat,s.lon],[sh.lat,sh.lon]], {color:COL.red, weight:3.5, dashArray:"7 9", interactive:false}).addTo(overlay);
   var mid = [(s.lat+sh.lat)/2, (s.lon+sh.lon)/2];
-  L.marker(mid, {interactive:false, keyboard:false, icon:L.divIcon({className:"", html:'<span class="midbadge">徒歩 ' + fmt(nr.m) + ' 分</span>', iconSize:[0,0]})}).addTo(overlay);
+  var badge = s.boat_only ? "船が必要" : "徒歩 " + fmt(nr.m) + " 分";
+  L.marker(mid, {interactive:false, keyboard:false, icon:L.divIcon({className:"", html:'<span class="midbadge">' + badge + '</span>', iconSize:[0,0]})}).addTo(overlay);
   if (refit) fitSelected();
 }
 

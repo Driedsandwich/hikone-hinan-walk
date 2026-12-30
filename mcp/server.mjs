@@ -13,16 +13,17 @@ const P = DATA.params;
 
 const SERVER_INFO = { name: "hikone-walk-shelter", version: "0.1.0" };
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const HZ_LABEL = { flood: "洪水", quake: "地震", slope: "土砂（崖崩れ、土石流及び地滑り）", inner: "内水氾濫" };
 
 // 災害の種類: 日本語の名前も英語のキーも受ける
 const HZ_ALIAS = {
   "洪水": "flood", "flood": "flood",
   "地震": "quake", "quake": "quake", "earthquake": "quake",
-  "土砂": "slope", "崖崩れ": "slope", "slope": "slope", "landslide": "slope",
+  "土砂": "slope", [HZ_LABEL.slope]: "slope", "崖崩れ": "slope", "slope": "slope", "landslide": "slope",
   "内水氾濫": "inner", "内水": "inner", "inner": "inner",
 };
-const HZ_LABEL = { flood: "洪水", quake: "地震", slope: "土砂（崖崩れ、土石流及び地滑り）", inner: "内水氾濫" };
 const HZ_SHORT = { flood: "洪水", quake: "地震", slope: "土砂", inner: "内水氾濫" };
+const HZ_INPUT_LABELS = [...Object.values(HZ_SHORT), HZ_LABEL.slope];
 
 const NOTES = [
   "徒歩の分は、直線距離 x " + P.walk_factor + " を分速 " + P.speed_m_per_min + "m で割った推定です。山道・階段・浸水・通行止めは入っていません。",
@@ -93,7 +94,7 @@ const TOOLS = [
       properties: {
         lat: { type: "number", description: "緯度（例 35.2770307）" },
         lon: { type: "number", description: "経度（例 136.2521014）" },
-        hazard: { type: "string", enum: ["洪水", "地震", "土砂", "内水氾濫"], description: "災害の種類。省略時は洪水" },
+        hazard: { type: "string", enum: HZ_INPUT_LABELS, description: "災害の種類。省略時は洪水" },
       },
       required: ["lat", "lon"],
       additionalProperties: false,
@@ -106,7 +107,7 @@ const TOOLS = [
       type: "object",
       properties: {
         min_minutes: { type: "number", description: "分の下限（省略時は 15）" },
-        hazard: { type: "string", enum: ["洪水", "地震", "土砂", "内水氾濫"], description: "災害の種類。省略時は洪水" },
+        hazard: { type: "string", enum: HZ_INPUT_LABELS, description: "災害の種類。省略時は洪水" },
         limit: { type: "integer", description: "返す件数の上限（省略時は 20）" },
       },
       additionalProperties: false,
@@ -119,7 +120,7 @@ const TOOLS = [
       type: "object",
       properties: {
         name: { type: "string", description: "地点の名前（例 彦根城）" },
-        hazard: { type: "string", enum: ["洪水", "地震", "土砂", "内水氾濫"], description: "災害の種類。省略時は洪水" },
+        hazard: { type: "string", enum: HZ_INPUT_LABELS, description: "災害の種類。省略時は洪水" },
       },
       required: ["name"],
       additionalProperties: false,
@@ -156,7 +157,10 @@ function callTool(name, args) {
       nearest_hinanjo: placeOut(hinanjo[j.i], j),
       notes: NOTES, source: SOURCE,
     };
-    if (b.d > 10000) out.warning = "指定した地点は、最寄りの避難場所から 10km 以上離れています。データは彦根市分だけなので、彦根市の外では使えません。";
+    // 生成器と同じ多景島の判定範囲。島の陸地の境界は表していない。
+    if (35.2955 <= lat && lat <= 35.2980 && 136.1765 <= lon && lon <= 136.1800) {
+      out.warning = "多景島付近です。島への出入りには船が必要です。島からの徒歩の分は参考になりません。";
+    } else if (b.d > 10000) out.warning = "指定した地点は、最寄りの避難場所から 10km 以上離れています。データは彦根市分だけなので、彦根市の外では使えません。";
     return out;
   }
   if (name === "far_spots") {
@@ -164,7 +168,7 @@ function callTool(name, args) {
     const limit = args.limit === undefined ? 20 : Math.max(1, Math.floor(num(args.limit, "limit")));
     const hz = parseHazard(args.hazard);
     const hits = spots.filter((s) => !s.boat_only && s.near[hz].m >= min)
-      .sort((a, b) => b.near[hz].m - a.near[hz].m || a.id.localeCompare(b.id));
+      .sort((a, b) => b.near[hz].m - a.near[hz].m || b.near[hz].d - a.near[hz].d || a.id.localeCompare(b.id));
     return {
       query: { min_minutes: min, hazard: HZ_LABEL[hz], limit },
       total_matches: hits.length,
